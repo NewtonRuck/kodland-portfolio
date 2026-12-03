@@ -141,7 +141,7 @@
       <p id="overlayMessage">
         Use as setas <span class="tecla">←</span> e <span class="tecla">→</span> (ou <span class="tecla">A</span> /
         <span class="tecla">D</span>) para mover a nave e <span class="tecla">P</span> para pausar o jogo.<br />
-        Pegue estrelas (+10 pontos) e desvie dos meteoros (-1 vida).
+        Pegue estrelas (+10 pontos), estrelas bônus coloridas (+30 pontos e +1 vida) e desvie dos meteoros (-1 vida).
       </p>
       <button id="startButton">Iniciar o Jogo</button>
     </div>
@@ -155,8 +155,8 @@
   <script>
     const POINTS_PER_STAR = 10;   // Pontos ganhos ao coletar uma estrela
     const INITIAL_LIVES = 5;      // Quantidade inicial de vidas
-    let meteorSpeed = 3;        // Velocidade base dos meteoros
-    let starSpeed = 2;          // Velocidade base das estrelas
+    let meteorSpeed = 2;        // Velocidade base dos meteoros
+    let starSpeed = 1;          // Velocidade base das estrelas
 
     // Referências aos elementos do HTML
     const canvas = document.getElementById("gameCanvas");
@@ -289,11 +289,14 @@
     // 5. CRIAÇÃO DE OBJETOS E DETECÇÃO DE COLISÃO
     // =========================================================================
     function spawnStar() {
+      const isBonus = Math.random() < 0.15;
       stars.push({
         x: Math.random() * (canvas.width - 28) + 14,
         y: -16,
-        radius: 11,
-        speed: starSpeed + Math.min(score / 120, 2.5)
+        radius: isBonus ? 14 : 11,
+        speed: (starSpeed + Math.min(score / 120, 2.5)) * (isBonus ? 1.25 : 1),
+        points: isBonus ? POINTS_PER_STAR * 3 : POINTS_PER_STAR,
+        isBonus: isBonus
       });
     }
 
@@ -343,7 +346,10 @@
         star.y += star.speed;
 
         if (checkCollision(star, player)) {
-          score += POINTS_PER_STAR;
+          score += star.points;
+          if (star.isBonus) {
+            lives += 1;
+          }
           updateHud();
           stars.splice(i, 1);
           continue;
@@ -395,7 +401,11 @@
 
       // Desenha as estrelas
       for (const star of stars) {
-        ctx.fillStyle = "#ffd54f";
+        if (star.isBonus) {
+          ctx.fillStyle = `hsl(${(frameCount * 8) % 360}, 95%, 60%)`;
+        } else {
+          ctx.fillStyle = "#ffd54f";
+        }
         ctx.beginPath();
         ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
         ctx.fill();
