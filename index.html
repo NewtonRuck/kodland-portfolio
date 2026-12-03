@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coletor de Estrelas — Mini-Jogo JS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at top, #132247, #070b18 75%);
+      color: #f4f7ff;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      letter-spacing: 0.4px;
+    }
+
+    .hud {
+      display: flex;
+      gap: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 480px;
+      max-width: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #0a1024;
+      border: 2px solid #3c5afe;
+      border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(7, 11, 24, 0.86);
+      border-radius: 12px;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      font-size: 1.7rem;
+      color: #ffd54f;
+    }
+
+    .overlay p {
+      color: #d6deff;
+      line-height: 1.45;
+    }
+
+    button {
+      background: #3c5afe;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      background: #536dfe;
+      transform: translateY(-1px);
+    }
+
+    .controls-hint {
+      font-size: 0.9rem;
+      color: #b7c3eb;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🚀 Coletor de Estrelas</h1>
+
+  <!-- Painel de estado visível para o jogador -->
+  <div class="hud">
+    <span>⭐ Pontos: <strong id="scoreDisplay">0</strong></span>
+    <span>❤️ Vidas: <strong id="livesDisplay">5</strong></span>
+    <span>🏆 Recorde: <strong id="bestDisplay">0</strong></span>
+  </div>
+
+  <div class="canvas-wrapper">
+    <canvas id="gameCanvas" width="480" height="540"></canvas>
+
+    <!-- Tela inicial e tela de Game Over / Resultado Final -->
+    <div id="overlay" class="overlay">
+      <h2 id="overlayTitle">Pronto para decolar?</h2>
+      <p id="overlayMessage">
+        Use as setas <strong>←</strong> e <strong>→</strong> (ou A / D) para mover a nave.<br />
+        Pegue estrelas (+10 pontos) e desvie dos meteoros (-1 vida).
+      </p>
+      <button id="startButton">Iniciar o Jogo</button>
+    </div>
+  </div>
+
+  <p class="controls-hint">Controles: ← → ou A / D para mover</p>
+
+  <script>
+    const POINTS_PER_STAR = 10;   // Pontos ganhos ao coletar uma estrela
+    const INITIAL_LIVES = 5;      // Quantidade inicial de vidas
+    let meteorSpeed = 3;        // Velocidade base dos meteoros
+    let starSpeed = 2;          // Velocidade base das estrelas
+
+    // Referências aos elementos do HTML
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreDisplay = document.getElementById("scoreDisplay");
+    const livesDisplay = document.getElementById("livesDisplay");
+    const bestDisplay = document.getElementById("bestDisplay");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayMessage = document.getElementById("overlayMessage");
+    const startButton = document.getElementById("startButton");
+
+    // =========================================================================
+    // 2. VARIÁVEIS DE ESTADO DO JOGO
+    // =========================================================================
+    let score = 0;
+    let lives = INITIAL_LIVES;
+    let bestScore = 0;
+    let gameRunning = false;
+    let frameCount = 0;
+    let animationId = null;
+
+    // Objeto que representa a nave do jogador
+    const player = {
+      width: 54,
+      height: 18,
+      x: canvas.width / 2 - 27,
+      y: canvas.height - 42,
+      speed: 6
+    };
+
+    // Estado das teclas pressionadas
+    const keys = {
+      left: false,
+      right: false
+    };
+
+    // Listas (arrays) de estrelas e meteoros ativos na tela
+    let stars = [];
+    let meteors = [];
+
+    // =========================================================================
+    // 3. EVENTOS DE ENTRADA DO USUÁRIO (Teclado e Botão)
+    // =========================================================================
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+        keys.left = true;
+      }
+      if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+        keys.right = true;
+      }
+    });
+
+    document.addEventListener("keyup", (event) => {
+      if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+        keys.left = false;
+      }
+      if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+        keys.right = false;
+      }
+    });
+
+    startButton.addEventListener("click", startGame);
+
+    // =========================================================================
+    // 4. FUNÇÕES DE CONTROLE DO JOGO (Iniciar, Reiniciar e Game Over)
+    // =========================================================================
+    function startGame() {
+      // Reinicia todas as variáveis de estado de forma limpa
+      score = 0;
+      lives = INITIAL_LIVES;
+      frameCount = 0;
+      stars = [];
+      meteors = [];
+      player.x = canvas.width / 2 - player.width / 2;
+      gameRunning = true;
+
+      updateHud();
+      overlay.classList.add("hidden");
+
+      if (animationId) cancelAnimationFrame(animationId);
+      gameLoop();
+    }
+
+    function endGame() {
+      gameRunning = false;
+      if (score > bestScore) {
+        bestScore = score;
+      }
+      updateHud();
+
+      overlayTitle.textContent = "Game Over!";
+      overlayMessage.innerHTML =
+        `Sua pontuação final foi <strong>${score} pontos</strong>.<br />` +
+        `Recorde desta sessão: <strong>${bestScore} pontos</strong>.`;
+      startButton.textContent = "Jogar novamente";
+      overlay.classList.remove("hidden");
+    }
+
+    function updateHud() {
+      scoreDisplay.textContent = score;
+      livesDisplay.textContent = lives;
+      bestDisplay.textContent = bestScore;
+    }
+
+    // =========================================================================
+    // 5. CRIAÇÃO DE OBJETOS E DETECÇÃO DE COLISÃO
+    // =========================================================================
+    function spawnStar() {
+      stars.push({
+        x: Math.random() * (canvas.width - 28) + 14,
+        y: -16,
+        radius: 11,
+        speed: starSpeed + Math.min(score / 120, 2.5)
+      });
+    }
+
+    function spawnMeteor() {
+      meteors.push({
+        x: Math.random() * (canvas.width - 34) + 17,
+        y: -20,
+        radius: 15,
+        speed: meteorSpeed + Math.min(score / 100, 3.5)
+      });
+    }
+
+    // Verifica colisão entre um círculo (estrela/meteoro) e o retângulo da nave
+    function checkCollision(circle, rect) {
+      const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.width));
+      const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.height));
+      const dx = circle.x - closestX;
+      const dy = circle.y - closestY;
+      return dx * dx + dy * dy <= circle.radius * circle.radius;
+    }
+
+    // =========================================================================
+    // 6. ATUALIZAÇÃO DE LÓGICA E DESENHO NO CANVAS (Loop Principal)
+    // =========================================================================
+    function update() {
+      frameCount++;
+
+      // Movimento horizontal da nave com limite nas bordas da tela
+      if (keys.left) {
+        player.x -= player.speed;
+      }
+      if (keys.right) {
+        player.x += player.speed;
+      }
+      if (player.x < 8) player.x = 8;
+      if (player.x + player.width > canvas.width - 8) {
+        player.x = canvas.width - player.width - 8;
+      }
+
+      // Gera novas estrelas e meteoros em intervalos regulares
+      if (frameCount % 55 === 0) spawnStar();
+      if (frameCount % 45 === 0) spawnMeteor();
+
+      // Laço para atualizar estrelas e checar coleta (+ pontos)
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const star = stars[i];
+        star.y += star.speed;
+
+        if (checkCollision(star, player)) {
+          score += POINTS_PER_STAR;
+          updateHud();
+          stars.splice(i, 1);
+          continue;
+        }
+
+        if (star.y - star.radius > canvas.height) {
+          stars.splice(i, 1);
+        }
+      }
+
+      // Laço para atualizar meteoros e checar colisão (-1 vida)
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const meteor = meteors[i];
+        meteor.y += meteor.speed;
+
+        if (checkCollision(meteor, player)) {
+          lives -= 1;
+          updateHud();
+          meteors.splice(i, 1);
+
+          if (lives <= 0) {
+            endGame();
+            return;
+          }
+          continue;
+        }
+
+        if (meteor.y - meteor.radius > canvas.height) {
+          meteors.splice(i, 1);
+        }
+      }
+    }
+
+    function draw() {
+      // Limpa o canvas a cada quadro
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Desenha a nave do jogador
+      ctx.fillStyle = "#4fc3f7";
+      ctx.beginPath();
+      ctx.roundRect(player.x, player.y, player.width, player.height, 6);
+      ctx.fill();
+
+      // Detalhe visual da cabine da nave
+      ctx.fillStyle = "#e1f5fe";
+      ctx.fillRect(player.x + player.width / 2 - 7, player.y - 6, 14, 7);
+
+      // Desenha as estrelas
+      for (const star of stars) {
+        ctx.fillStyle = "#ffd54f";
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Desenha os meteoros
+      for (const meteor of meteors) {
+        ctx.fillStyle = "#ff5252";
+        ctx.beginPath();
+        ctx.arc(meteor.x, meteor.y, meteor.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function gameLoop() {
+      if (!gameRunning) return;
+      update();
+      if (gameRunning) {
+        draw();
+        animationId = requestAnimationFrame(gameLoop);
+      }
+    }
+  </script>
+</body>
+
+</html>
