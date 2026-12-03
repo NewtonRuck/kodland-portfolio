@@ -8,7 +8,7 @@ Este repositório reúne dois projetos práticos solicitados para o processo sel
 
 Mini-jogo 2D feito em **HTML, CSS e JavaScript puro** utilizando `<canvas>`, sem bibliotecas externas.
 
-- **Jogar online (GitHub Pages):** `https://newtonruck.github.io/kodland-portfolio/`
+- **Jogar online (GitHub Pages):** https://newtonruck.github.io/kodland-portfolio/
 - **Conceitos demonstrados:**
   - **Eventos:** captura de teclado (`keydown` / `keyup` com setas `←` `→` ou `A`/`D`) e clique de botão.
   - **Variáveis de estado:** `score` (pontuação), `lives` (3 vidas) e `bestScore` (recorde da sessão).
