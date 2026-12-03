@@ -17,7 +17,11 @@ Mini-jogo 2D feito em **HTML, CSS e JavaScript puro** utilizando `<canvas>`, sem
 
 ### Uso de IA e alterações manuais
 - **O que a IA gerou:** estrutura inicial do HTML/CSS e esqueleto do loop de `<canvas>`, ajuste da função de colisão círculo-retângulo (*hitbox*) para evitar colisões injustas nas quinas, balanceamento progressivo de velocidade conforme a pontuação e reset limpo de todas as variáveis de estado ao clicar em *Jogar novamente*.
-- **O que eu alterei e revisei:** 
+- **O que eu alterei e revisei:**
+  - **Pausa e destaque dos controles (`fe90f00`):** adição da função de pausa com a tecla `P` (`isPaused` / `togglePause()`) e destaque visual das teclas de controle (`.tecla`) no menu inicial e na legenda inferior.
+  - **Persistência do recorde (`e6b74b9`):** salvamento automático do `bestScore` no `localStorage` do navegador, preservando o recorde entre recarregamentos da página.
+  - **Feedback visual de dano (`a69938a`):** borda do `<canvas>` piscando em vermelho ao colidir com um meteoro (classe `.hit` controlada com `setTimeout`).
+  - **Estrela bônus e balanceamento (`75be94f`):** criação de estrelas bônus raras com troca contínua de cor (`hsl`), valendo `+30 pontos` e `+1 vida` sem limite máximo; ajuste das vidas iniciais para `5` e redução da velocidade base de estrelas e meteoros para partidas mais longas, com atualização das instruções na tela inicial.
 
 ---
 
