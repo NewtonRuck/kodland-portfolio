@@ -57,6 +57,11 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
 
+    canvas.hit {
+      border-color: #ff5252;
+      box-shadow: 0 0 24px rgba(255, 82, 82, 0.7);
+    }
+
     .overlay {
       position: absolute;
       inset: 0;
@@ -357,6 +362,8 @@
         if (checkCollision(meteor, player)) {
           lives -= 1;
           updateHud();
+          canvas.classList.add("hit");
+          setTimeout(() => canvas.classList.remove("hit"), 180);
           meteors.splice(i, 1);
 
           if (lives <= 0) {
