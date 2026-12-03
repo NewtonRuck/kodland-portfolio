@@ -169,7 +169,7 @@
     // =========================================================================
     let score = 0;
     let lives = INITIAL_LIVES;
-    let bestScore = 0;
+    let bestScore = Number(localStorage.getItem("kodland_bestScore")) || 0;
     let gameRunning = false;
     let isPaused = false;
     let frameCount = 0;
@@ -246,6 +246,7 @@
       gameRunning = false;
       if (score > bestScore) {
         bestScore = score;
+        localStorage.setItem("kodland_bestScore", bestScore);
       }
       updateHud();
 
@@ -410,6 +411,8 @@
         animationId = requestAnimationFrame(gameLoop);
       }
     }
+
+    updateHud();
   </script>
 </body>
 
