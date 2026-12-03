@@ -106,6 +106,14 @@
       font-size: 0.9rem;
       color: #b7c3eb;
     }
+
+    .tecla {
+      color: #ffd54f;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
   </style>
 </head>
 
@@ -126,14 +134,18 @@
     <div id="overlay" class="overlay">
       <h2 id="overlayTitle">Pronto para decolar?</h2>
       <p id="overlayMessage">
-        Use as setas <strong>←</strong> e <strong>→</strong> (ou A / D) para mover a nave.<br />
+        Use as setas <span class="tecla">←</span> e <span class="tecla">→</span> (ou <span class="tecla">A</span> /
+        <span class="tecla">D</span>) para mover a nave e <span class="tecla">P</span> para pausar o jogo.<br />
         Pegue estrelas (+10 pontos) e desvie dos meteoros (-1 vida).
       </p>
       <button id="startButton">Iniciar o Jogo</button>
     </div>
   </div>
 
-  <p class="controls-hint">Controles: ← → ou A / D para mover</p>
+  <p class="controls-hint">
+    Controles: <span class="tecla">←</span> <span class="tecla">→</span> ou <span class="tecla">A</span> / <span
+      class="tecla">D</span> para mover e <span class="tecla">P</span> para pausar
+  </p>
 
   <script>
     const POINTS_PER_STAR = 10;   // Pontos ganhos ao coletar uma estrela
@@ -159,6 +171,7 @@
     let lives = INITIAL_LIVES;
     let bestScore = 0;
     let gameRunning = false;
+    let isPaused = false;
     let frameCount = 0;
     let animationId = null;
 
@@ -191,6 +204,9 @@
       if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
         keys.right = true;
       }
+      if ((event.key === "p" || event.key === "P") && gameRunning) {
+        togglePause();
+      }
     });
 
     document.addEventListener("keyup", (event) => {
@@ -209,6 +225,8 @@
     // =========================================================================
     function startGame() {
       // Reinicia todas as variáveis de estado de forma limpa
+      isPaused = false;
+      startButton.style.display = "";
       score = 0;
       lives = INITIAL_LIVES;
       frameCount = 0;
@@ -237,6 +255,22 @@
         `Recorde desta sessão: <strong>${bestScore} pontos</strong>.`;
       startButton.textContent = "Jogar novamente";
       overlay.classList.remove("hidden");
+    }
+
+    function togglePause() {
+      isPaused = !isPaused;
+
+      if (isPaused) {
+        overlayTitle.textContent = "Jogo Pausado";
+        overlayMessage.textContent = "Pressione P para continuar.";
+        startButton.style.display = "none";
+        overlay.classList.remove("hidden");
+      } else {
+        overlay.classList.add("hidden");
+        startButton.style.display = "";
+        if (animationId) cancelAnimationFrame(animationId);
+        gameLoop();
+      }
     }
 
     function updateHud() {
@@ -369,7 +403,7 @@
     }
 
     function gameLoop() {
-      if (!gameRunning) return;
+      if (!gameRunning || isPaused) return;
       update();
       if (gameRunning) {
         draw();
